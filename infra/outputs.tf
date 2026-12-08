@@ -29,9 +29,6 @@ output "llm_api_key_secret" {
 }
 
 output "run_ingestion_command" {
-  value = <<-EOT
-    aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE \
-      --task-definition ${aws_ecs_task_definition.ingest.family} \
-      --network-configuration "awsvpcConfiguration={subnets=[${join(",", aws_subnet.private[*].id)}],securityGroups=[${aws_security_group.app.id}],assignPublicIp=DISABLED}"
-  EOT
+  description = "One line, so it works in PowerShell and in bash"
+  value       = "aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE --task-definition ${aws_ecs_task_definition.ingest.family} --network-configuration \"awsvpcConfiguration={subnets=[${join(",", aws_subnet.private[*].id)}],securityGroups=[${aws_security_group.app.id}],assignPublicIp=DISABLED}\""
 }

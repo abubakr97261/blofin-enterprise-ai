@@ -48,6 +48,23 @@ aws sts get-caller-identity
 A browser window opens for sign-in; no access keys are typed. `$env:AWS_PROFILE` lasts for this PowerShell window
 only: set it again in every new window.
 
+**Hand the credentials to Terraform.** `aws login` stores a login session that the AWS CLI understands but the
+Terraform AWS provider may not, and exported credentials expire after about an hour, which is shorter than a full
+`terraform apply`. Add a profile that asks the CLI for fresh credentials whenever they expire (once):
+
+```powershell
+Add-Content $HOME\.aws\config "`n[profile blofin-tf]`nregion = ap-southeast-2`ncredential_process = aws configure export-credentials --profile blofin --format process"
+```
+
+Then in every PowerShell window used for Terraform:
+
+```powershell
+$env:AWS_PROFILE = "blofin-tf"
+aws sts get-caller-identity
+```
+
+If the CLI itself reports expired credentials (after about 12 hours), run `aws login --profile blofin` again.
+
 ## 3. Configure the deployment
 
 ```powershell
@@ -156,6 +173,8 @@ Type `yes`. This removes everything, including the data buckets (lean profile on
 
 To deploy again later, repeat steps 4–10 (the image push is quicker the second time).
 
+To change a running deployment (new code, documents, settings or API key), see [UPDATING.md](UPDATING.md).
+
 ---
 
 ## If something goes wrong
@@ -163,6 +182,8 @@ To deploy again later, repeat steps 4–10 (the image push is quicker the second
 | Symptom | Fix |
 |---|---|
 | `ExpiredToken` / `Unable to locate credentials` | Run step 2 again |
+| Terraform: `No valid credential sources found` | `$env:AWS_PROFILE = "blofin-tf"` in this window (step 2) |
+| Apply stopped with `ExpiredToken` and a resource shown as `(tainted)` | Check the resource finished in the console, then `terraform untaint <resource>` and run `terraform apply` again |
 | `cognito domain already exists` | Choose a different `cognito_domain_prefix` |
 | Docker `cannot connect to the Docker daemon` | Start Docker Desktop and wait until it says it is running |
 | App shows errors after start | `aws logs tail /ecs/blofin-ai-prod/app --follow`; usually the LLM key (step 6) or ingestion not run (step 7) |

@@ -89,6 +89,7 @@ docs/          build log, images, demo script
 
 - [Deploy to AWS step by step (Windows, free-credit friendly)](docs/DEPLOY_AWS_STEP_BY_STEP.md)
 - [Deployment reference](infra/README.md)
+- [Updating the deployed system (code, data, infrastructure, keys)](docs/UPDATING.md)
 - [Build log, phase by phase](docs/BUILD_LOG.md)
 - [Project plan and data-protection model](PLAN.md)
 - [Demo video script](docs/DEMO_SCRIPT.md)

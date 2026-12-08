@@ -113,7 +113,11 @@ locals {
   container_security = {
     user                   = "10001"
     readonlyRootFilesystem = false # app writes the pulled index to /app/data at start-up
-    linuxParameters        = { initProcessEnabled = true, capabilities = { drop = ["ALL"] } }
+    linuxParameters        = { initProcessEnabled = true, capabilities = { add = [], drop = ["ALL"] } }
+    # AWS returns these as empty lists; stating them avoids a perpetual "forces replacement" diff
+    mountPoints    = []
+    volumesFrom    = []
+    systemControls = []
   }
 }
 
@@ -133,7 +137,7 @@ resource "aws_ecs_task_definition" "app" {
     name         = "app"
     image        = local.image
     essential    = true
-    portMappings = [{ containerPort = 8000, protocol = "tcp" }]
+    portMappings = [{ containerPort = 8000, hostPort = 8000, protocol = "tcp" }]
     environment = concat(local.common_env, [
       { name = "BLOFIN_AUTH_MODE", value = "cognito" },
       { name = "BLOFIN_DEMO_LOGIN", value = "0" },
@@ -163,12 +167,13 @@ resource "aws_ecs_task_definition" "ingest" {
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.ingest_task.arn
   container_definitions = jsonencode([merge(local.container_security, {
-    name        = "ingest"
-    image       = local.image
-    essential   = true
-    command     = ["python", "-m", "deploy.ingest_job"]
-    environment = concat(local.common_env, [{ name = "BLOFIN_SOURCE_BUCKET", value = aws_s3_bucket.b["source"].bucket }])
-    secrets     = [{ name = "BLOFIN_REDIS_URL", valueFrom = aws_secretsmanager_secret.redis_url.arn }]
+    name         = "ingest"
+    image        = local.image
+    essential    = true
+    command      = ["python", "-m", "deploy.ingest_job"]
+    portMappings = []
+    environment  = concat(local.common_env, [{ name = "BLOFIN_SOURCE_BUCKET", value = aws_s3_bucket.b["source"].bucket }])
+    secrets      = [{ name = "BLOFIN_REDIS_URL", valueFrom = aws_secretsmanager_secret.redis_url.arn }]
     logConfiguration = { logDriver = "awslogs", options = {
     awslogs-group = aws_cloudwatch_log_group.ingest.name, awslogs-region = var.region, awslogs-stream-prefix = "ingest" } }
   })])

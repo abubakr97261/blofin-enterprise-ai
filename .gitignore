@@ -28,3 +28,5 @@ docs/linkedin_post.md
 # editor
 .idea/
 .vscode/
+infra/tfplan
+infra/*.tfplan

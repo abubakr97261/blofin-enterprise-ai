@@ -6,13 +6,39 @@ let authConfig = { mode: "demo" };
 /* ---------- Amazon Cognito sign-in (authorization code + PKCE, production mode) ---------- */
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
+/* Loop guard: never bounce to Cognito more than twice a minute (a failing sign-in must not become a redirect storm). */
+function redirectAllowed() {
+  const now = Date.now();
+  const recent = JSON.parse(sessionStorage.getItem("auth_redirects") || "[]").filter((t) => now - t < 60000);
+  if (recent.length >= 2) return false;
+  recent.push(now);
+  sessionStorage.setItem("auth_redirects", JSON.stringify(recent));
+  return true;
+}
+
+function showAuthError(message) {
+  $("login").classList.remove("hidden"); $("chat").classList.add("hidden"); $("audit").classList.add("hidden");
+  const card = document.querySelector(".login-card");
+  card.replaceChildren(el("h1", null, "Sign-in problem"), el("p", "muted", message));
+  const again = el("button", null, "Sign in again");
+  again.addEventListener("click", () => {
+    ["blofin_token", "pkce_verifier", "pkce_state", "auth_redirects"].forEach((k) => sessionStorage.removeItem(k));
+    location.assign("/");
+  });
+  card.appendChild(again);
+}
+
 async function cognitoRedirect() {
+  if (!redirectAllowed()) {
+    showAuthError("Sign-in keeps failing, so automatic retries were stopped. Wait a minute, then try again.");
+    return;
+  }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
   sessionStorage.setItem("pkce_verifier", verifier); sessionStorage.setItem("pkce_state", state);
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   const q = new URLSearchParams({ response_type: "code", client_id: authConfig.client_id, redirect_uri: authConfig.redirect_uri,
-    scope: "openid email", code_challenge_method: "S256", code_challenge: challenge, state });
+    scope: "openid", code_challenge_method: "S256", code_challenge: challenge, state });
   location.assign("https://" + authConfig.domain + "/oauth2/authorize?" + q);
 }
 
@@ -24,8 +50,12 @@ async function cognitoCallback() {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", client_id: authConfig.client_id, code: p.get("code"),
       redirect_uri: authConfig.redirect_uri, code_verifier: sessionStorage.getItem("pkce_verifier") }) });
-  if (!res.ok) throw new Error("Sign-in failed");
+  if (!res.ok) {
+    const detail = await res.json().catch(() => ({}));
+    throw new Error("Sign-in failed (HTTP " + res.status + (detail.error ? ": " + detail.error : "") + ").");
+  }
   token = (await res.json()).id_token;
+  sessionStorage.removeItem("auth_redirects");
   sessionStorage.setItem("blofin_token", token);
   sessionStorage.removeItem("pkce_verifier"); sessionStorage.removeItem("pkce_state");
   history.replaceState(null, "", "/");
@@ -60,7 +90,16 @@ async function api(path, opts = {}) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = "Bearer " + token;
   const res = await fetch(path, { ...opts, headers });
-  if (res.status === 401) { signOut(); throw new Error("Your session has expired. Please sign in again."); }
+  if (res.status === 401) {
+    const detail = (await res.json().catch(() => ({}))).detail || "unauthorised";
+    token = null; sessionStorage.removeItem("blofin_token");
+    if (authConfig.mode === "cognito") {
+      showAuthError("The server did not accept your sign-in (" + detail + "). Use Sign in again; if it repeats, contact the administrator.");
+      throw new Error("handled");
+    }
+    signOut();
+    throw new Error("Your session has expired. Please sign in again.");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || "Request failed (" + res.status + ")");
   return data;
@@ -197,7 +236,20 @@ document.addEventListener("DOMContentLoaded", () => {
   $("audit-close").addEventListener("click", showChat);
   fetch("/auth/config").then((r) => r.json()).then(async (cfg) => {
     authConfig = cfg;
-    if (cfg.mode === "cognito") await cognitoCallback();
+    if (cfg.mode === "cognito") {
+      try {
+        await cognitoCallback();
+      } catch (err) {
+        // Never auto-redirect after a failed callback: that is what turns one error into a redirect loop.
+        history.replaceState(null, "", "/");
+        showAuthError(err.message + " Use Sign in again; if it repeats, contact the administrator.");
+        return;
+      }
+    }
     await (token ? showChat() : showLogin());
-  }).catch(() => showLogin());
+  }).catch((err) => {
+    if (err && err.message === "handled") return;
+    if (authConfig.mode === "cognito") showAuthError("Could not load the app: " + (err && err.message));
+    else showLogin();
+  });
 });

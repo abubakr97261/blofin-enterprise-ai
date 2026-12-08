@@ -222,8 +222,8 @@ resource "aws_cloudfront_distribution" "app" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true # use acm_certificate_arn (us-east-1) for a custom domain
-    minimum_protocol_version       = "TLSv1.2_2021"
+    cloudfront_default_certificate = true    # use acm_certificate_arn (us-east-1) for a custom domain
+    minimum_protocol_version       = "TLSv1" # AWS fixes this to TLSv1 for the default certificate; set TLSv1.2_2021 with a custom-domain certificate
   }
 }
 
@@ -278,17 +278,20 @@ resource "aws_cognito_user_pool_client" "web" {
   generate_secret                      = false # browser app: authorization code + PKCE
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = ["openid", "email"]
-  supported_identity_providers         = ["COGNITO"]
-  callback_urls                        = ["https://${aws_cloudfront_distribution.app.domain_name}/"]
-  logout_urls                          = ["https://${aws_cloudfront_distribution.app.domain_name}/"]
-  read_attributes                      = ["email", "custom:employee_id"]
-  write_attributes                     = ["email"] # employee_id is not writable by users
-  prevent_user_existence_errors        = "ENABLED"
-  enable_token_revocation              = true
-  id_token_validity                    = 60
-  access_token_validity                = 60
-  refresh_token_validity               = 8
+  # Only "openid": adding "email" narrows the ID token to email claims and drops custom:employee_id
+  allowed_oauth_scopes         = ["openid"]
+  supported_identity_providers = ["COGNITO"]
+  callback_urls                = ["https://${aws_cloudfront_distribution.app.domain_name}/"]
+  logout_urls                  = ["https://${aws_cloudfront_distribution.app.domain_name}/"]
+  # Must cover every attribute in the requested scopes: the "email" scope needs email AND email_verified,
+  # otherwise the token endpoint returns invalid_grant.
+  read_attributes               = ["email", "email_verified", "custom:employee_id"]
+  write_attributes              = ["email"] # employee_id is not writable by users
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
+  id_token_validity             = 60
+  access_token_validity         = 60
+  refresh_token_validity        = 8
   token_validity_units {
     id_token      = "minutes"
     access_token  = "minutes"
