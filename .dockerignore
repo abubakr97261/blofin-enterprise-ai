@@ -1,0 +1,9 @@
+.keys/
+.env
+.env.*
+logs/
+data/
+evaluation/reports/
+tests/
+**/__pycache__/
+.pytest_cache/

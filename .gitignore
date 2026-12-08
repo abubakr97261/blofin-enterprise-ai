@@ -1,0 +1,30 @@
+# secrets and keys: never commit
+.env
+.env.*
+!.env.example
+.keys/
+
+# generated data (rebuilt from the generators; encrypted with local keys)
+data/secure/
+data/index/
+data/cache/
+logs/
+
+# terraform
+infra/.terraform/
+infra/*.tfstate*
+infra/terraform.tfvars
+infra/backend_override.tf
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# personal drafts
+docs/linkedin_post.md
+
+# editor
+.idea/
+.vscode/

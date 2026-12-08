@@ -1,0 +1,17 @@
+pyyaml>=6.0
+cryptography>=42
+numpy>=1.26
+sentence-transformers>=3.0
+rank-bm25>=0.2.2
+pytest>=8.0
+# LLM providers (install the one you use)
+openai>=1.40
+anthropic>=0.70
+ollama>=0.4
+brotli>=1.2
+fastapi>=0.111
+uvicorn[standard]>=0.30
+pyjwt>=2.8
+httpx>=0.27
+boto3>=1.34
+redis>=5.0

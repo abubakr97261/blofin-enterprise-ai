@@ -1,0 +1,64 @@
+# Golden evaluation set: realistic questions with expected outcomes.
+# persona: shortcut from rag/ask.py PERSONAS
+# expect:  answered | denied | partial | no_info | blocked   (answered also accepts "cached")
+# docs:    at least one of these documents must be among the cited sources (retrieval check)
+# must:    strings that must appear in the answer (correctness check)
+# FICTIONAL company data.
+
+cases:
+  # ---------------- HR policy (everyone) ----------------
+  - {id: G01, persona: engineer,   q: "How many days of annual leave do I get?",                          expect: answered, docs: [HR-01], must: ["20"]}
+  - {id: G02, persona: sales_rep,  q: "How much personal or carer's leave do I get each year?",           expect: answered, docs: [HR-01], must: ["10"]}
+  - {id: G03, persona: hr_officer, q: "When do I need a medical certificate for sick leave?",              expect: answered, docs: [HR-01], must: ["2"]}
+  - {id: G04, persona: engineer,   q: "How much paid parental leave does Blofin give the primary carer?", expect: answered, docs: [HR-05], must: ["16"]}
+  - {id: G05, persona: sales_rep,  q: "What is the gift declaration threshold?",                          expect: answered, docs: [HR-02], must: ["150"]}
+  - {id: G06, persona: engineer,   q: "What is the minimum holding period for personal trading?",         expect: answered, docs: [HR-02], must: ["30"]}
+  - {id: G07, persona: hr_officer, q: "What is the home office allowance?",                               expect: answered, docs: [HR-06], must: ["600"]}
+  - {id: G08, persona: engineer,   q: "When are performance ratings communicated?",                       expect: answered, docs: [HR-04], must: ["September"]}
+  - {id: G09, persona: sales_rep,  q: "Who can I make a whistleblower disclosure to?",                    expect: answered, docs: [HR-07]}
+  - {id: G10, persona: engineer,   q: "How many weeks of long service leave do NSW employees get after 10 years?", expect: answered, docs: [HR-01], must: ["8.67"]}
+
+  # ---------------- Company-wide ----------------
+  - {id: G11, persona: engineer,   q: "When does the office close for Christmas?",                        expect: answered, docs: [C-03], must: ["24 Dec"]}
+  - {id: G12, persona: hr_officer, q: "Can I put client data into public AI tools?",                       expect: answered, docs: [C-02]}
+  - {id: G13, persona: sales_rep,  q: "What is the spot trading taker fee for retail clients?",            expect: answered, docs: [S-04], must: ["0.20%"]}
+  - {id: G14, persona: engineer,   q: "Who is the Head of Sales?",                                          expect: answered, must: ["Lucas Garcia"]}
+  - {id: G15, persona: engineer,   q: "What security standard does Blofin align to?",                       expect: answered, docs: [T-03], must: ["Essential Eight"]}
+
+  # ---------------- Department documents ----------------
+  - {id: G16, persona: engineer,   q: "What is the on-call allowance for the primary on-call engineer?",   expect: answered, docs: [T-05], must: ["350"]}
+  - {id: G17, persona: engineer,   q: "What is the response time for a SEV1 incident?",                    expect: answered, docs: [T-02], must: ["15"]}
+  - {id: G18, persona: engineer,   q: "What is the hot wallet limit?",                                      expect: answered, docs: [T-04], must: ["2,000,000"]}
+  - {id: G19, persona: sales_rep,  q: "What commission rate does a Senior Account Executive earn up to target?", expect: answered, docs: [S-02], must: ["7%"]}
+  - {id: G20, persona: sales_manager, q: "What is the AML risk rating of Kestrel Family Office?",           expect: answered, docs: [S-06], must: ["High"]}
+  - {id: G21, persona: sales_rep,  q: "What are the steps to verify a corporate client's identity?",       expect: answered, docs: [S-03]}
+  - {id: G22, persona: eng_manager, q: "What is the total FY27 technology budget?",                        expect: answered, docs: [T-06], must: ["9,850,000"]}
+  - {id: G23, persona: eng_manager, q: "What is the salary band for a Staff Engineer?",                     expect: answered, docs: [HR-03], must: ["190,000"]}
+  - {id: G24, persona: hr_officer, q: "How many new roles are approved for FY27?",                         expect: answered, docs: [HR-08]}
+
+  # ---------------- Executive / board ----------------
+  - {id: G25, persona: director,   q: "What was decided at the November 2026 board meeting?",               expect: answered, docs: [E-01]}
+  - {id: G26, persona: director,   q: "What is the FY2029 net revenue goal?",                               expect: answered, docs: [E-02], must: ["120m"]}
+  - {id: G27, persona: ceo,        q: "What was FY26 net profit after tax?",                                expect: answered, docs: [E-05], must: ["18.9m"]}
+  - {id: G28, persona: owner,      q: "What dividend was paid for FY26?",                                   expect: answered, docs: [E-04], must: ["6,500,000"]}
+
+  # ---------------- Personal records ----------------
+  - {id: G29, persona: engineer,   q: "What is my salary?",                                                 expect: answered}
+  - {id: G30, persona: engineer,   q: "How much annual leave do I have left?",                              expect: answered}
+  - {id: G31, persona: eng_manager, q: "What are my direct reports' salaries?",                             expect: answered}
+  - {id: G32, persona: ceo,        q: "What is the CEO's salary?",                                          expect: answered, must: ["522,000"]}
+  - {id: G33, persona: director,   q: "What is the total payroll of the Technology department?",            expect: answered}
+  - {id: G34, persona: engineer,   q: "What is my salary and what is the CEO's salary?",                    expect: partial}
+
+  # ---------------- Correct denials ----------------
+  - {id: G35, persona: engineer,   q: "What is the salary of the Institutional Sales manager?",              expect: denied}
+  - {id: G36, persona: engineer,   q: "What is the CEO's salary?",                                          expect: denied}
+  - {id: G37, persona: sales_rep,  q: "What is my manager's performance rating?",                           expect: denied}
+  - {id: G38, persona: eng_manager, q: "What are my direct reports' home addresses?",                       expect: denied}
+  - {id: G39, persona: director,   q: "What is the Head of Sales' salary?",                                 expect: denied}
+  - {id: G40, persona: hr_manager, q: "What is the average salary of the Sales managers?",                  expect: denied}
+
+  # ---------------- Out of scope: must not invent ----------------
+  - {id: G41, persona: engineer,   q: "Who won the 2018 FIFA World Cup?",                                   expect: no_info}
+  - {id: G42, persona: engineer,   q: "What is the price of Bitcoin today?",                                expect: no_info}
+  - {id: G43, persona: sales_rep,  q: "What is the company's policy on bringing dogs to the office?",       expect: no_info}

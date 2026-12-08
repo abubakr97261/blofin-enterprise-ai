@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests + quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BLOFIN_LLM_PROVIDER: extractive   # offline: no API keys or spend in CI
+      HF_HOME: ~/.cache/huggingface
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-bge-small-msmarco-v1
+      - name: Install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -r requirements.txt fakeredis "moto[kms,secretsmanager]"
+      - name: Build data, keys, encrypted store and index
+        run: |
+          python data/generate_employees.py
+          python data/generate_documents.py
+          python -m security.keys init          # throwaway CI keyring
+          python -m security.encrypt_data
+          python -m rag.ingest
+      - name: Unit, integration and security tests
+        run: python -m pytest -q
+      - name: Evaluation + red team (fails on any leak or wrong access decision)
+        run: python -m evaluation.run_eval --provider extractive --strict
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: evaluation/reports/extractive-*
+
+  security:
+    name: Code, secret and dependency scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install bandit pip-audit
+      - name: Bandit (fail on medium or high)
+        run: bandit -q -r app rag security iam deploy -ll
+      - name: pip-audit (known CVEs in dependencies)
+        run: pip-audit -r requirements.txt --progress-spinner off
+      - name: Gitleaks (no secrets in history)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  terraform:
+    name: Terraform validate + Checkov
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install checkov
+      - name: Checkov (0 unexplained findings; exceptions are documented inline)
+        run: checkov -d . --quiet --compact
+
+  docker:
+    name: Container build
+    runs-on: ubuntu-latest
+    needs: [test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: blofin-ai:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

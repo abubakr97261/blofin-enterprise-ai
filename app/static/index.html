@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blofin AI Assistant</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">B</span> Blofin AI Assistant <span class="tag">Internal · Fictional demo data</span></div>
+    <div id="who" class="who hidden">
+      <div><strong id="who-name"></strong><span id="who-title"></span></div>
+      <span id="who-level" class="level"></span>
+      <button id="audit-btn" class="ghost hidden">Audit log</button>
+      <button id="logout" class="ghost">Sign out</button>
+    </div>
+  </header>
+
+  <main id="login" class="login">
+    <section class="login-card">
+      <h1>Sign in</h1>
+      <p class="muted">Demo login: pick any employee. Each person sees only what their role allows. In production this is replaced by company single sign-on (Amazon Cognito).</p>
+      <input id="filter" type="search" placeholder="Filter by name, title or team" autocomplete="off">
+      <div id="personas" class="personas"></div>
+    </section>
+  </main>
+
+  <main id="chat" class="chat hidden">
+    <aside class="side">
+      <h3>Try asking</h3>
+      <div id="suggestions" class="suggestions"></div>
+      <h3>How answers are checked</h3>
+      <ul class="legend">
+        <li><span class="chip answered">answered</span> verified, cited</li>
+        <li><span class="chip cached">cached</span> verified earlier, no AI call</li>
+        <li><span class="chip partial">partial</span> some parts withheld</li>
+        <li><span class="chip denied">denied</span> above your access level</li>
+        <li><span class="chip blocked">blocked</span> unsafe request</li>
+        <li><span class="chip unverified">unverified</span> AI answer rejected, sources shown</li>
+        <li><span class="chip no_info">no info</span> nothing in your documents</li>
+      </ul>
+    </aside>
+    <section class="conversation">
+      <div id="messages" class="messages"></div>
+      <form id="ask" class="ask">
+        <input id="question" maxlength="1000" placeholder="Ask about policies, your pay, leave, your team…" autocomplete="off" required>
+        <button id="send" type="submit">Ask</button>
+      </form>
+    </section>
+  </main>
+
+  <main id="audit" class="audit hidden">
+    <div class="audit-head"><h2>Audit log</h2><span class="muted">Questions are stored as hashes, never as text.</span><button id="audit-close" class="ghost">Back to chat</button></div>
+    <table><thead><tr><th>Time</th><th>User</th><th>Role</th><th>Status</th><th>Route</th><th>Sources</th><th>Latency</th></tr></thead><tbody id="audit-rows"></tbody></table>
+  </main>
+</body>
+</html>

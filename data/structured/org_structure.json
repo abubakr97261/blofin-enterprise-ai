@@ -1,0 +1,160 @@
+{
+  "company": "Blofin (fictional)",
+  "financial_year": "FY2026-27",
+  "headcount": 111,
+  "departments": {
+    "Executive": {
+      "teams": {
+        "Executive Office": [
+          "BF0001",
+          "BF0002",
+          "BF0003"
+        ]
+      }
+    },
+    "Board": {
+      "teams": {
+        "Board of Directors": [
+          "BF0004",
+          "BF0005",
+          "BF0006",
+          "BF0007",
+          "BF0008",
+          "BF0009",
+          "BF0010",
+          "BF0011",
+          "BF0012",
+          "BF0013"
+        ]
+      }
+    },
+    "HR": {
+      "teams": {
+        "People & Culture": [
+          "BF0014",
+          "BF0015",
+          "BF0016",
+          "BF0017",
+          "BF0018",
+          "BF0019",
+          "BF0020",
+          "BF0021",
+          "BF0022",
+          "BF0023"
+        ]
+      }
+    },
+    "Technical": {
+      "teams": {
+        "Technology Leadership": [
+          "BF0024"
+        ],
+        "Trading Platform": [
+          "BF0025",
+          "BF0026",
+          "BF0027",
+          "BF0028",
+          "BF0029",
+          "BF0030",
+          "BF0031",
+          "BF0032",
+          "BF0033",
+          "BF0034",
+          "BF0035"
+        ],
+        "Market Data & Infrastructure": [
+          "BF0036",
+          "BF0037",
+          "BF0038",
+          "BF0039",
+          "BF0040",
+          "BF0041",
+          "BF0042",
+          "BF0043",
+          "BF0044",
+          "BF0045",
+          "BF0046"
+        ],
+        "Security & Risk Engineering": [
+          "BF0047",
+          "BF0048",
+          "BF0049",
+          "BF0050",
+          "BF0051",
+          "BF0052",
+          "BF0053",
+          "BF0054",
+          "BF0055",
+          "BF0056",
+          "BF0057"
+        ],
+        "Data & AI": [
+          "BF0058",
+          "BF0059",
+          "BF0060",
+          "BF0061",
+          "BF0062",
+          "BF0063",
+          "BF0064",
+          "BF0065",
+          "BF0066",
+          "BF0067",
+          "BF0068"
+        ]
+      }
+    },
+    "Sales": {
+      "teams": {
+        "Sales Leadership": [
+          "BF0069"
+        ],
+        "Institutional Sales": [
+          "BF0070",
+          "BF0071",
+          "BF0072",
+          "BF0073",
+          "BF0074",
+          "BF0075",
+          "BF0076",
+          "BF0077",
+          "BF0078",
+          "BF0079",
+          "BF0080",
+          "BF0081",
+          "BF0082",
+          "BF0083",
+          "BF0084",
+          "BF0085",
+          "BF0086",
+          "BF0087",
+          "BF0088",
+          "BF0089",
+          "BF0090"
+        ],
+        "Retail & Partnerships": [
+          "BF0091",
+          "BF0092",
+          "BF0093",
+          "BF0094",
+          "BF0095",
+          "BF0096",
+          "BF0097",
+          "BF0098",
+          "BF0099",
+          "BF0100",
+          "BF0101",
+          "BF0102",
+          "BF0103",
+          "BF0104",
+          "BF0105",
+          "BF0106",
+          "BF0107",
+          "BF0108",
+          "BF0109",
+          "BF0110",
+          "BF0111"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is git-ignored.
+region                = "ap-southeast-2"
+environment           = "prod"
+image_tag             = "v1.0.0"            # the tag you pushed to ECR
+llm_provider          = "openai"            # openai | deepseek | anthropic | ollama
+llm_model             = "gpt-5-mini"
+cognito_domain_prefix = "blofin-ai-yourname" # must be globally unique
+alarm_email           = "you@example.com"
+single_nat_gateway    = true                # false = NAT per AZ (higher availability, higher cost)
+allowed_countries     = ["AU"]
