@@ -4,6 +4,7 @@
 #   isolated : ElastiCache Redis (no route to the internet at all)
 
 locals {
+  lean = var.cost_profile == "lean"
   name = "${var.project}-${var.environment}"
   azs  = slice(data.aws_availability_zones.azs.names, 0, 2)
 }
@@ -113,7 +114,7 @@ resource "aws_vpc_endpoint" "s3" {
 }
 
 resource "aws_vpc_endpoint" "interface" {
-  for_each            = toset(["kms", "secretsmanager", "ecr.api", "ecr.dkr", "logs", "sts"])
+  for_each            = local.lean ? toset([]) : toset(["kms", "secretsmanager", "ecr.api", "ecr.dkr", "logs", "sts"])
   vpc_id              = aws_vpc.main.id
   service_name        = "com.amazonaws.${var.region}.${each.key}"
   vpc_endpoint_type   = "Interface"

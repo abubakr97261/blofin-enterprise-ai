@@ -20,7 +20,7 @@ resource "aws_s3_bucket" "b" {
   #checkov:skip=CKV2_AWS_62:Ingestion is scheduled/on demand; no event-driven consumers
   for_each      = local.buckets
   bucket        = each.value
-  force_destroy = false
+  force_destroy = local.lean # lean: terraform destroy also empties the buckets
 }
 
 resource "aws_s3_bucket_public_access_block" "b" {
@@ -169,14 +169,15 @@ resource "aws_elasticache_subnet_group" "redis" {
 }
 
 resource "aws_elasticache_replication_group" "redis" {
+  #checkov:skip=CKV2_AWS_50:Multi-AZ failover on in production; single node in cost_profile=lean (cache only, rebuildable)
   replication_group_id       = "${local.name}-faq"
   description                = "Permission-scoped FAQ cache (entries are already encrypted by the app)"
   engine                     = "redis"
   engine_version             = "7.1"
   node_type                  = var.redis_node_type
-  num_cache_clusters         = 2
-  automatic_failover_enabled = true
-  multi_az_enabled           = true
+  num_cache_clusters         = local.lean ? 1 : 2
+  automatic_failover_enabled = !local.lean
+  multi_az_enabled           = !local.lean
   subnet_group_name          = aws_elasticache_subnet_group.redis.name
   security_group_ids         = [aws_security_group.redis.id]
   at_rest_encryption_enabled = true
@@ -202,6 +203,7 @@ resource "aws_secretsmanager_secret_version" "redis_url" {
 resource "aws_ecr_repository" "app" {
   name                 = var.project
   image_tag_mutability = "IMMUTABLE"
+  force_delete         = local.lean
   image_scanning_configuration { scan_on_push = true }
   encryption_configuration {
     encryption_type = "KMS"

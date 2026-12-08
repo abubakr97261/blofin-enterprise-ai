@@ -95,10 +95,11 @@ resource "aws_cloudwatch_log_group" "flow" {
 
 # ------------------------------------------------------------------ ECS
 resource "aws_ecs_cluster" "main" {
+  #checkov:skip=CKV_AWS_65:Enabled in the production profile; off only in cost_profile=lean (demo)
   name = local.name
   setting {
     name  = "containerInsights"
-    value = "enhanced"
+    value = local.lean ? "disabled" : "enhanced"
   }
 }
 
@@ -120,8 +121,8 @@ resource "aws_ecs_task_definition" "app" {
   family                   = "${local.name}-app"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = var.app_cpu
-  memory                   = var.app_memory
+  cpu                      = local.lean ? 1024 : var.app_cpu
+  memory                   = local.lean ? 3072 : var.app_memory
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.app_task.arn
   runtime_platform {
@@ -157,8 +158,8 @@ resource "aws_ecs_task_definition" "ingest" {
   family                   = "${local.name}-ingest"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 2048
-  memory                   = 4096
+  cpu                      = local.lean ? 1024 : 2048
+  memory                   = local.lean ? 3072 : 4096
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.ingest_task.arn
   container_definitions = jsonencode([merge(local.container_security, {
@@ -175,6 +176,7 @@ resource "aws_ecs_task_definition" "ingest" {
 
 # ------------------------------------------------------------------ internal ALB
 resource "aws_lb" "app" {
+  #checkov:skip=CKV_AWS_150:Deletion protection on in production; off in cost_profile=lean so demos can be torn down
   #checkov:skip=CKV2_AWS_20:Internal ALB reached only via CloudFront VPC origin; viewer HTTPS terminates at CloudFront
   #checkov:skip=CKV_AWS_91:Requests are logged by WAF logs and the app audit log; ALB logs need an SSE-S3 bucket
   name                       = "${local.name}-alb"
@@ -184,7 +186,7 @@ resource "aws_lb" "app" {
   security_groups            = [aws_security_group.alb.id]
   drop_invalid_header_fields = true
   desync_mitigation_mode     = "strictest"
-  enable_deletion_protection = true
+  enable_deletion_protection = !local.lean
 }
 
 resource "aws_lb_target_group" "app" {
@@ -220,7 +222,7 @@ resource "aws_ecs_service" "app" {
   name                               = "${local.name}-app"
   cluster                            = aws_ecs_cluster.main.id
   task_definition                    = aws_ecs_task_definition.app.arn
-  desired_count                      = var.app_min_tasks
+  desired_count                      = local.lean ? 1 : var.app_min_tasks
   launch_type                        = "FARGATE"
   enable_execute_command             = false # no shell access into production containers
   health_check_grace_period_seconds  = 120
@@ -248,8 +250,8 @@ resource "aws_appautoscaling_target" "app" {
   service_namespace  = "ecs"
   resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.app.name}"
   scalable_dimension = "ecs:service:DesiredCount"
-  min_capacity       = var.app_min_tasks
-  max_capacity       = var.app_max_tasks
+  min_capacity       = local.lean ? 1 : var.app_min_tasks
+  max_capacity       = local.lean ? 1 : var.app_max_tasks
 }
 
 resource "aws_appautoscaling_policy" "cpu" {

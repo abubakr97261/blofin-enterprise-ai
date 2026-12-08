@@ -41,6 +41,9 @@ Staff browser ──HTTPS──► CloudFront + AWS WAF (AU only, rate limits, A
 
 ## Deploy
 
+> **New to AWS or using free credits?** Follow [docs/DEPLOY_AWS_STEP_BY_STEP.md](../docs/DEPLOY_AWS_STEP_BY_STEP.md)
+> (Windows, `cost_profile = "lean"`, about USD 5/day, with teardown).
+
 Prerequisites: AWS account, AWS CLI v2 logged in with an admin role, Terraform ≥ 1.6, Docker.
 
 ```bash

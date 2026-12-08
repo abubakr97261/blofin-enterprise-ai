@@ -230,7 +230,7 @@ resource "aws_cloudfront_distribution" "app" {
 # ------------------------------------------------------------------ Cognito (staff sign-in)
 resource "aws_cognito_user_pool" "staff" {
   name                     = "${local.name}-staff"
-  deletion_protection      = "ACTIVE"
+  deletion_protection      = local.lean ? "INACTIVE" : "ACTIVE"
   mfa_configuration        = "ON"
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]

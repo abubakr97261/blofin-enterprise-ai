@@ -92,3 +92,23 @@ variable "log_retention_days" {
   type    = number
   default = 365
 }
+
+variable "cost_profile" {
+  description = <<-EOT
+    lean       = same architecture, smallest footprint (~USD 5/day): 1 small task, single-node Redis, no interface
+                 VPC endpoints (AWS API calls go via NAT, still TLS), easy teardown. For demos and free-credit accounts.
+    production = 2-6 tasks, multi-AZ Redis, VPC endpoints, deletion protection.
+  EOT
+  type        = string
+  default     = "production"
+  validation {
+    condition     = contains(["lean", "production"], var.cost_profile)
+    error_message = "cost_profile must be lean or production."
+  }
+}
+
+variable "monthly_budget_usd" {
+  description = "AWS Budgets alert threshold (emails alarm_email at 50%, 80% and 100% of this, and at 100% forecast)"
+  type        = number
+  default     = 100
+}
